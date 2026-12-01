@@ -68,6 +68,7 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
+  --radius-panel: 24px;
   --radius-pill: 999px;
 
   --space-1: 4px;
@@ -86,7 +87,6 @@
 
   --layout-max: 1180px;
   --sidebar-width: 236px;
-  --header-height: 60px;
 
   --transition-fast: 120ms ease;
   --transition-base: 180ms ease;

@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from uuid import uuid4
-from sqlalchemy import DateTime, ForeignKey, JSON, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, ForeignKey, JSON, String, Text
+from sqlalchemy.dialects.mysql import MEDIUMTEXT
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
@@ -18,6 +19,15 @@ class KnowledgeBase(Base):
     description: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime)
     updated_at: Mapped[datetime] = mapped_column(DateTime)
+    cover_record: Mapped["KnowledgeBaseCover | None"] = relationship(cascade="all, delete-orphan")
+
+
+class KnowledgeBaseCover(Base):
+    __tablename__ = "knowledge_base_covers"
+    knowledge_base_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="CASCADE"), primary_key=True
+    )
+    value: Mapped[str] = mapped_column(Text().with_variant(MEDIUMTEXT(), "mysql"))
 
 
 class Favorite(Base):

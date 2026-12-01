@@ -10,11 +10,13 @@ import type { KnowledgeBase, KnowledgeBaseStats } from "../types/knowledge";
 
 export interface ListKnowledgeBasesQuery extends PageQuery {
   q?: string;
+  include_cover?: boolean;
 }
 
 export interface CreateKnowledgeBasePayload {
   name: string;
   description?: string;
+  cover?: string;
 }
 
 /** 更新知识库：只传需要修改的字段（契约 §7.4）。 */
@@ -32,7 +34,12 @@ export async function listKnowledgeBases(
     return demoListKnowledgeBases(query);
   }
   return client.get<Page<KnowledgeBase>>("/knowledge-bases", {
-    query: { page: query.page, page_size: query.page_size, q: query.q },
+    query: {
+      page: query.page,
+      page_size: query.page_size,
+      q: query.q,
+      include_cover: query.include_cover,
+    },
   });
 }
 

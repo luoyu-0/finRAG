@@ -139,110 +139,115 @@ export function QaPage() {
   }
 
   return (
-    <div className="stack stack--section">
-      <section className="card">
-        <div className="card__header">
-          <h2 className="card__title">提问</h2>
-          <span className="faint">回答将附带条文来源与证据支持度</span>
-        </div>
+    <div className="stack stack--section qa-page">
+      <section className="qa-card">
+        <div className="card">
+          <div className="card__header">
+            <h2 className="card__title">提问</h2>
+            <span className="faint">回答将附带条文来源与证据支持度</span>
+          </div>
 
-        <div className="card__body">
-          <div className="stack">
-            <form className="qa__form" onSubmit={handleSubmit}>
-              <label className="sr-only" htmlFor="qa-question">
-                问题
-              </label>
-              <textarea
-                id="qa-question"
-                className="qa__textarea"
-                value={question}
-                maxLength={MAX_LENGTH + 200}
-                placeholder="例如：反洗钱措施应当如何兼顾风险与正常金融服务？"
-                onChange={(event) => setQuestion(event.target.value)}
-              />
-
-              <div className="qa__meta">
-                <span className={overLimit ? "qa__counter qa__counter--over" : "qa__counter"}>
-                  {question.length} / {MAX_LENGTH}
-                </span>
-                <button
-                  type="submit"
-                  className="btn"
-                  disabled={busy || !question.trim() || overLimit}
-                >
-                  {busy ? (partialAnswer ? "生成中…" : "检索中…") : "提问"}
-                </button>
+          <div className="card__body">
+            <div className="stack">
+              <div className="stack stack--tight">
+                <span className="faint">试一试：</span>
+                <ul className="qa__examples">
+                  {EXAMPLES.map((example) => (
+                    <li key={example}>
+                      <button
+                        type="button"
+                        className="qa__example"
+                        disabled={busy}
+                        onClick={() => applyExample(example)}
+                      >
+                        {example}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </form>
 
-            <div className="stack stack--tight">
-              <span className="faint">试一试：</span>
-              <div className="qa__examples">
-                {EXAMPLES.map((example) => (
+              <form className="qa__form" onSubmit={handleSubmit}>
+                <label className="sr-only" htmlFor="qa-question">
+                  问题
+                </label>
+                <textarea
+                  id="qa-question"
+                  className="qa__textarea"
+                  value={question}
+                  maxLength={MAX_LENGTH + 200}
+                  placeholder="例如：反洗钱措施应当如何兼顾风险与正常金融服务？"
+                  onChange={(event) => setQuestion(event.target.value)}
+                />
+
+                <div className="qa__meta">
+                  <span className={overLimit ? "qa__counter qa__counter--over" : "qa__counter"}>
+                    {question.length} / {MAX_LENGTH}
+                  </span>
                   <button
-                    key={example}
-                    type="button"
-                    className="qa__example"
-                    disabled={busy}
-                    onClick={() => applyExample(example)}
+                    type="submit"
+                    className="btn"
+                    disabled={busy || !question.trim() || overLimit}
                   >
-                    {example}
+                    {busy ? (partialAnswer ? "生成中…" : "检索中…") : "提问"}
                   </button>
-                ))}
-              </div>
+                </div>
+              </form>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="card">
-        <div className="card__header">
-          <h2 className="card__title">回答</h2>
-          {result ? <span className="faint">共 {result.citations.length} 条引用</span> : null}
-        </div>
+      <section className="qa-card">
+        <div className="card">
+          <div className="card__header">
+            <h2 className="card__title">回答</h2>
+            {result ? <span className="faint">共 {result.citations.length} 条引用</span> : null}
+          </div>
 
-        <div className="card__body">
-          {phase === "idle" ? (
-            <PageState
-              title="还没有提问"
-              description="输入问题后，系统会在有效期内的制度中检索证据，并给出带条文引用的回答。"
-            />
-          ) : null}
+          <div className="card__body">
+            {phase === "idle" ? (
+              <PageState
+                title="还没有提问"
+                description="输入问题后，系统会在有效期内的制度中检索证据，并给出带条文引用的回答。"
+              />
+            ) : null}
 
-          {phase === "loading" && !partialAnswer ? (
-            <PageState
-              kind="loading"
-              title="正在检索制度条文…"
-              description="正在准备回答，正文将逐步显示。"
-            />
-          ) : null}
+            {phase === "loading" && !partialAnswer ? (
+              <PageState
+                kind="loading"
+                title="正在检索制度条文…"
+                description="正在准备回答，正文将逐步显示。"
+              />
+            ) : null}
 
-          {phase === "loading" && partialAnswer ? (
-            <div className="stack" aria-busy="true">
-              <span className="faint">生成中，引用将在完成后校验。</span>
-              <MarkdownText className="qa__answer-body" text={partialAnswer} />
-            </div>
-          ) : null}
+            {phase === "loading" && partialAnswer ? (
+              <div className="stack" aria-busy="true">
+                <span className="faint">生成中，引用将在完成后校验。</span>
+                <MarkdownText className="qa__answer-body" text={partialAnswer} />
+              </div>
+            ) : null}
 
-          {phase === "error" && error ? (
-            <PageState
-              kind="error"
-              title="提问失败"
-              description={error.message}
-              errorCode={error.code}
-              actions={
-                <button
-                  type="button"
-                  className="btn btn--ghost"
-                  onClick={() => void submit(question)}
-                >
-                  重试
-                </button>
-              }
-            />
-          ) : null}
+            {phase === "error" && error ? (
+              <PageState
+                kind="error"
+                title="提问失败"
+                description={error.message}
+                errorCode={error.code}
+                actions={
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => void submit(question)}
+                  >
+                    重试
+                  </button>
+                }
+              />
+            ) : null}
 
-          {phase === "success" && result ? <AnswerPanel result={result} /> : null}
+            {phase === "success" && result ? <AnswerPanel result={result} /> : null}
+          </div>
         </div>
       </section>
     </div>

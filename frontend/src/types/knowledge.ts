@@ -14,6 +14,7 @@ export interface KnowledgeBase {
   id: string;
   name: string;
   description: string | null;
+  cover?: string | null;
   document_count: number;
   chunk_count: number;
   created_at: string;

@@ -5,3 +5,23 @@
 @import "./styles/app.css";
 @import "./styles/pages.css";
 @import "./styles/brand.css";
+
+@media (hover: hover) {
+  :where(button, a.btn, summary):not(:disabled, [aria-disabled="true"]):hover {
+    box-shadow: 0 0 0 2px var(--color-brand-soft);
+  }
+
+  .btn--ghost:not(:disabled, [aria-disabled="true"]):hover {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+  }
+
+  :where(.qa__example, .record__toggle, .cite-pop__open):not(:disabled):hover {
+    background: var(--color-accent-soft);
+  }
+
+  input[type="file"]:not(:disabled)::file-selector-button:hover {
+    background: var(--color-accent-soft);
+    cursor: pointer;
+  }
+}

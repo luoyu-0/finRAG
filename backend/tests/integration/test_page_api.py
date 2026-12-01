@@ -31,6 +31,15 @@ class PageApiTests(unittest.TestCase):
             kb = client.post(root+"/knowledge-bases", headers=admin, json={"name":"测试库"})
             self.assertEqual(kb.status_code, 201)
             key = kb.json()["id"]
+            bases_url = root + "/knowledge-bases"
+            covered = client.post(bases_url, headers=admin, json={"name": "带封面的库", "cover": "jade"})
+            self.assertEqual(covered.status_code, 201)
+            items = client.get(bases_url, headers=user, params={"include_cover": True}).json()["items"]
+            covers = {item["id"]: item["cover"] for item in items}
+            self.assertIsNone(covers[key])
+            self.assertEqual(covers[covered.json()["id"]], "jade")
+            invalid = client.post(bases_url, headers=admin, json={"name": "无效封面", "cover": "data:image/svg+xml;base64,AAAA"})
+            self.assertEqual(invalid.status_code, 422)
             self.assertEqual(client.post(root+"/knowledge-bases", headers=user,json={"name":"无权创建"}).status_code,403)
             self.assertEqual(client.get(root+"/knowledge-bases/"+key+"/stats", headers=user).status_code,200)
             with session_factory()() as db:

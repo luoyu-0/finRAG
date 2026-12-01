@@ -33,7 +33,6 @@ function formatDate(value: string): string {
 export function HistoryPage() {
   const [keyword, setKeyword] = useState("");
   const [appliedKeyword, setAppliedKeyword] = useState("");
-  const [onlyFavorited, setOnlyFavorited] = useState(false);
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -44,9 +43,8 @@ export function HistoryPage() {
         page,
         page_size: PAGE_SIZE,
         q: appliedKeyword === "" ? undefined : appliedKeyword,
-        favorited: onlyFavorited ? true : undefined,
       }),
-    [page, appliedKeyword, onlyFavorited],
+    [page, appliedKeyword],
   );
   const { data, error, loading, reload, beginLoad, setData } = useLoader<Page<QaRecord>>(fetcher, {
     keepData: true,
@@ -73,11 +71,6 @@ export function HistoryPage() {
     try {
       if (record.favorited && record.favorite_id !== null) {
         await removeFavorite(apiClient, record.favorite_id);
-        if (onlyFavorited) {
-          reloadAfterRemoval();
-          return;
-        }
-        // 未筛选时该记录仍在当前页，只更新收藏状态。
         setData((previous) =>
           previous === null
             ? null
@@ -140,18 +133,6 @@ export function HistoryPage() {
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={onlyFavorited}
-              onChange={(event) => {
-                beginLoad();
-                setOnlyFavorited(event.target.checked);
-                setPage(1);
-              }}
-            />
-            <span className="faint">只看已收藏</span>
-          </label>
           <button type="submit" className="btn btn--ghost btn--sm">
             搜索
           </button>
@@ -276,9 +257,9 @@ export function HistoryPage() {
             </>
           ) : (
             <PageState
-              title={appliedKeyword === "" && !onlyFavorited ? "还没有问答记录" : "没有匹配的记录"}
+              title={appliedKeyword === "" ? "还没有问答记录" : "没有匹配的记录"}
               description={
-                appliedKeyword === "" && !onlyFavorited
+                appliedKeyword === ""
                   ? "去「制度问答」提一个问题，记录会自动出现在这里。"
                   : "换一个关键词，或取消筛选后重试。"
               }

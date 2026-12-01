@@ -1,5 +1,7 @@
 """知识库目录、导入健康度与文档查询。"""
 
+from base64 import b64decode
+from binascii import Error as Base64Error
 import json
 import re
 from pathlib import Path
@@ -7,14 +9,14 @@ from typing import Literal
 import jwt
 from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from app.api.v1.page_common import Admin, Db, Paging, User, now, paginate, utc
 from app.core.exceptions import ApiError
 from app.core.security import DOCUMENT_TICKET_TTL_SECONDS, create_document_ticket, decode_document_ticket
 from app.repositories.document_models import ChunkRecord as Chunk, DocumentRecord as Doc
-from app.repositories.page_models import KnowledgeBase as KB, ImportTask
+from app.repositories.page_models import KnowledgeBase as KB, ImportTask, KnowledgeBaseCover
 
 from app.schemas.pages import (
     BaseInfo, BaseStats, CategoryCount, Document, DocumentContent, DocumentDetail, DocumentFileTicket, Page,
@@ -58,16 +60,19 @@ def stats(db, key):
                 last_ingested_at=utc(max((d.updated_at for d in docs), default=None)))
 
 
-def kb_view(db, kb):
+def kb_view(db, kb, include_cover=False):
     counts = stats(db, kb.id)
+    cover = kb.cover_record if include_cover else None
     return dict(id=kb.id, name=kb.name, description=kb.description, document_count=counts["document_count"],
                 chunk_count=counts["chunk_count"], created_at=utc(kb.created_at),
+                cover=cover.value if cover else None,
                 updated_at=max(utc(kb.updated_at), counts["last_ingested_at"] or utc(kb.updated_at)))
 
 
 @router.get("/knowledge-bases", response_model=Page[BaseInfo])
-def list_bases(db: Db, user: User, paging: Paging, q: str = ""):
-    return paginate(db, select(KB).where(KB.name.contains(q, autoescape=True)).order_by(KB.id), paging, lambda kb: kb_view(db, kb))
+def list_bases(db: Db, user: User, paging: Paging, q: str = "", include_cover: bool = False):
+    return paginate(db, select(KB).where(KB.name.contains(q, autoescape=True)).order_by(KB.id), paging,
+                    lambda kb: kb_view(db, kb, include_cover))
 
 
 def document_category(db):
@@ -118,22 +123,41 @@ class EditBase(BaseModel):
 
 class CreateBase(EditBase):
     name: str = Field(min_length=1, max_length=80)
+    cover: str | None = Field(default=None, max_length=192_023)
+
+    @field_validator("cover")
+    @classmethod
+    def validate_cover(cls, value: str | None) -> str | None:
+        if value is None or value in {"midnight", "jade", "violet"}:
+            return value
+        prefix = "data:image/jpeg;base64,"
+        if value.startswith(prefix):
+            try:
+                image = b64decode(value[len(prefix):], validate=True)
+            except (Base64Error, ValueError):
+                pass
+            else:
+                if image.startswith(b"\xff\xd8\xff") and image.endswith(b"\xff\xd9"):
+                    return value
+        raise ValueError("封面必须是预设样式或有效的 JPEG 图片")
 
 
-def save_base(db, kb):
+def save_base(db, kb, include_cover=False):
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise ApiError(409, "KNOWLEDGE_BASE_NAME_CONFLICT", "知识库名称已存在")
-    return kb_view(db, kb)
+    return kb_view(db, kb, include_cover)
 
 
 @router.post("/knowledge-bases", status_code=201, response_model=BaseInfo)
 def create_base(payload: CreateBase, db: Db, admin: Admin):
-    kb = KB(**payload.model_dump(), created_at=now(), updated_at=now())
+    kb = KB(name=payload.name, description=payload.description, created_at=now(), updated_at=now())
+    if payload.cover is not None:
+        kb.cover_record = KnowledgeBaseCover(value=payload.cover)
     db.add(kb)
-    return save_base(db, kb)
+    return save_base(db, kb, include_cover=True)
 
 
 @router.patch("/knowledge-bases/{key}", response_model=BaseInfo)
