@@ -16,13 +16,9 @@ import { useLoader } from "../../hooks/useLoader";
 import { useAuth } from "../../stores/auth";
 import type { Page } from "../../types/api";
 import type { KnowledgeBase } from "../../types/knowledge";
+import { KNOWLEDGE_COVERS, coverSource, prepareCover } from "./covers";
 
 const PAGE_SIZE = 10;
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("zh-CN");
-}
 
 export function KnowledgePage() {
   const { user } = useAuth();
@@ -38,6 +34,7 @@ export function KnowledgePage() {
         page,
         page_size: PAGE_SIZE,
         q: appliedKeyword === "" ? undefined : appliedKeyword,
+        include_cover: true,
       }),
     [page, appliedKeyword],
   );
@@ -50,6 +47,10 @@ export function KnowledgePage() {
   const [newDescription, setNewDescription] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [cover, setCover] = useState<string>(KNOWLEDGE_COVERS[0].id);
+  const [customCover, setCustomCover] = useState<string | null>(null);
+  const [preparingCover, setPreparingCover] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
 
   function handleSearch(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -60,7 +61,7 @@ export function KnowledgePage() {
 
   async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (newName.trim() === "") {
+    if (newName.trim() === "" || preparingCover) {
       return;
     }
 
@@ -70,9 +71,13 @@ export function KnowledgePage() {
       await createKnowledgeBase(apiClient, {
         name: newName.trim(),
         description: newDescription.trim() === "" ? undefined : newDescription.trim(),
+        cover,
       });
       setNewName("");
       setNewDescription("");
+      setCover(KNOWLEDGE_COVERS[0].id);
+      setCustomCover(null);
+      setCoverError(null);
       setCreating(false);
       setPage(1);
       reload();
@@ -80,6 +85,20 @@ export function KnowledgePage() {
       setCreateError(caught instanceof ApiError ? caught.message : "创建知识库失败，请稍后重试。");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleCoverUpload(file: File): Promise<void> {
+    setPreparingCover(true);
+    setCoverError(null);
+    try {
+      const image = await prepareCover(file);
+      setCustomCover(image);
+      setCover(image);
+    } catch (caught) {
+      setCoverError(caught instanceof Error ? caught.message : "无法读取封面图片。");
+    } finally {
+      setPreparingCover(false);
     }
   }
 
@@ -100,7 +119,7 @@ export function KnowledgePage() {
             </label>
             <input
               id="kb-keyword"
-              className="field__input toolbar__input"
+              className="field__input toolbar__input knowledge-search"
               placeholder="按名称或描述搜索"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
@@ -114,6 +133,7 @@ export function KnowledgePage() {
             <button
               type="button"
               className="btn"
+              disabled={submitting || preparingCover}
               onClick={() => {
                 setCreateError(null);
                 setCreating((value) => !value);
@@ -126,7 +146,7 @@ export function KnowledgePage() {
       </div>
 
       {creating ? (
-        <section className="card">
+        <section className="card knowledge-panel">
           <div className="card__header">
             <h3 className="card__title">新建知识库</h3>
           </div>
@@ -155,6 +175,55 @@ export function KnowledgePage() {
                 />
               </label>
 
+              <fieldset className="knowledge-cover-picker" disabled={submitting || preparingCover}>
+                <legend className="field__label">知识库封面</legend>
+                <div className="knowledge-cover-options">
+                  {KNOWLEDGE_COVERS.map((preset) => (
+                    <label className="knowledge-cover-option" key={preset.id}>
+                      <input
+                        type="radio"
+                        name="knowledge-cover"
+                        className="sr-only"
+                        checked={cover === preset.id}
+                        onChange={() => setCover(preset.id)}
+                      />
+                      <img src={preset.src} alt="" />
+                      <span>{preset.label}</span>
+                    </label>
+                  ))}
+                  {customCover ? (
+                    <label className="knowledge-cover-option">
+                      <input
+                        type="radio"
+                        name="knowledge-cover"
+                        className="sr-only"
+                        checked={cover === customCover}
+                        onChange={() => setCover(customCover)}
+                      />
+                      <img src={customCover} alt="" />
+                      <span>自定义封面</span>
+                    </label>
+                  ) : null}
+                </div>
+                <label className="knowledge-cover-upload">
+                  <span>{preparingCover ? "正在处理图片…" : "导入图片"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (file) void handleCoverUpload(file);
+                    }}
+                  />
+                </label>
+              </fieldset>
+              {coverError ? (
+                <p className="field__error" role="alert">
+                  {coverError}
+                </p>
+              ) : null}
+
               {createError ? (
                 <p className="field__error" role="alert">
                   {createError}
@@ -165,7 +234,7 @@ export function KnowledgePage() {
                 <button
                   type="submit"
                   className="btn"
-                  disabled={submitting || newName.trim() === ""}
+                  disabled={submitting || preparingCover || newName.trim() === ""}
                 >
                   {submitting ? "创建中…" : "创建"}
                 </button>
@@ -176,13 +245,13 @@ export function KnowledgePage() {
         </section>
       ) : null}
 
-      <section className="card">
-        <div className="card__header">
-          <h3 className="card__title">全部知识库</h3>
+      <section className="stack" aria-labelledby="knowledge-list-title">
+        <div className="knowledge-list-heading">
+          <h3 id="knowledge-list-title">全部知识库</h3>
           {data ? <span className="faint">共 {data.total} 个</span> : null}
         </div>
 
-        <div className="card__body card__body--flush">
+        <div className="stack">
           {loading && data === null ? (
             <PageState kind="loading" title="正在加载知识库…" />
           ) : error ? (
@@ -199,35 +268,20 @@ export function KnowledgePage() {
             />
           ) : data && data.items.length > 0 ? (
             <>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th scope="col">名称</th>
-                      <th scope="col">文档数</th>
-                      <th scope="col">分块数</th>
-                      <th scope="col">更新时间</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.items.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <Link className="table__link" to={`/knowledge/${item.id}`}>
-                            {item.name}
-                          </Link>
-                          {item.description ? (
-                            <div className="table__sub">{item.description}</div>
-                          ) : null}
-                        </td>
-                        <td className="table__numeric">{item.document_count}</td>
-                        <td className="table__numeric">{item.chunk_count}</td>
-                        <td className="table__numeric">{formatDate(item.updated_at)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="knowledge-grid">
+                {data.items.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      className="card knowledge-card"
+                      to={`/knowledge/${item.id}`}
+                      aria-labelledby={`knowledge-name-${item.id}`}
+                    >
+                      <img src={coverSource(item.cover)} alt="" loading="lazy" />
+                      <h4 id={`knowledge-name-${item.id}`}>{item.name}</h4>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
 
               <Pagination
                 page={data.page}
@@ -235,10 +289,7 @@ export function KnowledgePage() {
                 total={data.total}
                 hasNext={data.has_next}
                 disabled={loading}
-                onChange={(next) => {
-                  // 翻页保留现有列表，只更新表格区域。
-                  setPage(next);
-                }}
+                onChange={setPage}
               />
             </>
           ) : (

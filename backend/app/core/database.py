@@ -23,6 +23,7 @@ def initialize_database() -> None:
     _session_factory = sessionmaker(_engine, expire_on_commit=False)
     from app.repositories import auth_models  # noqa: F401
     from app.repositories import document_models  # noqa: F401
+    from app.repositories import page_models  # noqa: F401
 
     Base.metadata.create_all(_engine)
 

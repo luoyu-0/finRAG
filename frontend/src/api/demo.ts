@@ -401,11 +401,13 @@ export function demoGetKnowledgeBase(id: string): Promise<KnowledgeBase> {
 export function demoCreateKnowledgeBase(payload: {
   name: string;
   description?: string;
+  cover?: string;
 }): Promise<KnowledgeBase> {
   const created: KnowledgeBase = {
     id: `kb_${String(knowledgeBases.length + 1).padStart(3, "0")}`,
     name: payload.name,
     description: payload.description ?? null,
+    cover: payload.cover,
     document_count: 0,
     chunk_count: 0,
     created_at: new Date().toISOString(),

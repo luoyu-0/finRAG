@@ -1,5 +1,5 @@
 /**
- * 应用外壳：左侧导航 + 顶部信息栏 + 内容区。
+ * 应用外壳：侧栏导航与账户操作、主内容区。
  *
  * 导航项按角色过滤：文档导入仅管理员可见。**这只是交互优化**，
  * 真实权限由后端在接口层校验（见 docs/api/系统接口.md §1.2）。
@@ -8,7 +8,7 @@
  * 移到新位置，宽度跟随目标文字，落位带轻微回弹；文字本身不参与位移动画。
  */
 import { useLayoutEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useMatch } from "react-router-dom";
 
 import { Badge } from "../components/Badge";
 import { useAuth } from "../stores/auth";
@@ -39,13 +39,12 @@ interface IndicatorBox {
 
 export function AppLayout() {
   const { user, logout, mockMode } = useAuth();
-  const location = useLocation();
+  const isQaPage = useMatch("/qa") !== null;
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const visibleItems = NAV_ITEMS.filter(
     (item) => item.adminOnly !== true || user?.role === "admin",
   );
-  const current = NAV_ITEMS.find((item) => location.pathname.startsWith(item.to));
 
   const navRef = useRef<HTMLElement | null>(null);
   const [indicator, setIndicator] = useState<IndicatorBox | null>(null);
@@ -157,30 +156,22 @@ export function AppLayout() {
           {navItems}
         </nav>
 
-        <div className="app-sidebar__footer">
-          条文溯源 · 证据支持度
-          <br />
-          首字响应目标 ≤ 2 秒
-        </div>
-      </aside>
-
-      <div className="app-main">
-        <header className="app-header">
-          <span className="app-header__title">{current?.label ?? "金融制度问答"}</span>
-
-          <div className="app-header__right">
+        <div className="app-sidebar__bottom">
+          <div className="app-account">
             {mockMode ? <Badge variant="warning">演示数据</Badge> : null}
             {user ? (
               <span className="app-user">
                 {user.display_name}
-                <Badge variant={user.role === "admin" ? "info" : "neutral"}>
-                  {ROLE_TEXT[user.role]}
-                </Badge>
+                {user.display_name !== ROLE_TEXT[user.role] ? (
+                  <Badge variant={user.role === "admin" ? "info" : "neutral"}>
+                    {ROLE_TEXT[user.role]}
+                  </Badge>
+                ) : null}
               </span>
             ) : null}
             <button
               type="button"
-              className="btn btn--ghost btn--sm"
+              className="btn btn--ghost btn--sm app-account__logout"
               onClick={() => {
                 setLogoutError(null);
                 void logout().catch(() => setLogoutError("退出失败，请重试。"));
@@ -190,12 +181,17 @@ export function AppLayout() {
             </button>
             {logoutError ? <span role="alert">{logoutError}</span> : null}
           </div>
-        </header>
+          <div className="app-sidebar__footer">
+            条文溯源 · 证据支持度
+            <br />
+            首字响应目标 ≤ 2 秒
+          </div>
+        </div>
+      </aside>
 
-        <main className="app-content">
-          <Outlet />
-        </main>
-      </div>
+      <main className={isQaPage ? "app-content qa-workspace" : "app-content"}>
+        <Outlet />
+      </main>
     </div>
   );
 }

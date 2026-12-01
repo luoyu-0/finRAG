@@ -27,6 +27,7 @@ class BaseInfo(BaseModel):
     chunk_count: int
     created_at: datetime
     updated_at: datetime
+    cover: str | None = None
 
 
 class BaseStats(BaseModel):

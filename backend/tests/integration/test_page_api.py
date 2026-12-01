@@ -3,9 +3,11 @@
 import os
 import tempfile
 import unittest
+from base64 import b64encode
 from pathlib import Path
 from unittest.mock import patch
 
+import pymupdf
 from fastapi.testclient import TestClient
 from app.main import app
 from app.api.v1.page_common import now
@@ -31,6 +33,30 @@ class PageApiTests(unittest.TestCase):
             kb = client.post(root+"/knowledge-bases", headers=admin, json={"name":"测试库"})
             self.assertEqual(kb.status_code, 201)
             key = kb.json()["id"]
+            bases_url = root + "/knowledge-bases"
+            covered = client.post(bases_url, headers=admin, json={"name": "带封面的库", "cover": "jade"})
+            self.assertEqual(covered.status_code, 201)
+            pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 2, 2), False)
+            pixmap.clear_with(128)
+            jpeg = "data:image/jpeg;base64," + b64encode(pixmap.tobytes("jpeg")).decode("ascii")
+            uploaded = client.post(bases_url, headers=admin, json={"name": "自定义封面", "cover": jpeg})
+            self.assertEqual(uploaded.status_code, 201)
+            items = client.get(bases_url, headers=user, params={"include_cover": True}).json()["items"]
+            covers = {item["id"]: item["cover"] for item in items}
+            self.assertIsNone(covers[key])
+            self.assertEqual(covers[covered.json()["id"]], "jade")
+            self.assertEqual(covers[uploaded.json()["id"]], jpeg)
+            items_without_covers = client.get(bases_url, headers=user).json()["items"]
+            self.assertTrue(all(item["cover"] is None for item in items_without_covers))
+            invalid = client.post(bases_url, headers=admin, json={"name": "无效封面", "cover": "data:image/svg+xml;base64,AAAA"})
+            self.assertEqual(invalid.status_code, 422)
+            malformed = client.post(bases_url, headers=admin, json={"name": "损坏封面", "cover": "data:image/jpeg;base64,/9j//9k="})
+            self.assertEqual(malformed.status_code, 422)
+            oversized_pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 4097, 1), False)
+            oversized_pixmap.clear_with(128)
+            oversized_jpeg = "data:image/jpeg;base64," + b64encode(oversized_pixmap.tobytes("jpeg")).decode("ascii")
+            oversized = client.post(bases_url, headers=admin, json={"name": "超尺寸封面", "cover": oversized_jpeg})
+            self.assertEqual(oversized.status_code, 422)
             self.assertEqual(client.post(root+"/knowledge-bases", headers=user,json={"name":"无权创建"}).status_code,403)
             self.assertEqual(client.get(root+"/knowledge-bases/"+key+"/stats", headers=user).status_code,200)
             with session_factory()() as db:
