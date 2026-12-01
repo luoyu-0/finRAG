@@ -261,7 +261,7 @@ export function HistoryPage() {
               description={
                 appliedKeyword === ""
                   ? "去「制度问答」提一个问题，记录会自动出现在这里。"
-                  : "换一个关键词，或取消筛选后重试。"
+                  : "换一个关键词，或清空搜索后重试。"
               }
             />
           )}

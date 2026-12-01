@@ -7,11 +7,13 @@ import re
 from pathlib import Path
 from typing import Literal
 import jwt
+import pymupdf
 from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 from app.api.v1.page_common import Admin, Db, Paging, User, now, paginate, utc
 from app.core.exceptions import ApiError
 from app.core.security import DOCUMENT_TICKET_TTL_SECONDS, create_document_ticket, decode_document_ticket
@@ -25,6 +27,7 @@ from app.schemas.pages import (
 router = APIRouter(prefix="/api/v1", tags=["知识库与文档"])
 RAW_ROOT = Path("/app/data/raw")
 UPLOAD_ROOT = Path("/app/data/processed/uploads")
+MAX_COVER_SIDE = 4096
 FILE_MEDIA_TYPES = {
     ".pdf": "application/pdf",
     ".txt": "text/plain; charset=utf-8",
@@ -71,8 +74,10 @@ def kb_view(db, kb, include_cover=False):
 
 @router.get("/knowledge-bases", response_model=Page[BaseInfo])
 def list_bases(db: Db, user: User, paging: Paging, q: str = "", include_cover: bool = False):
-    return paginate(db, select(KB).where(KB.name.contains(q, autoescape=True)).order_by(KB.id), paging,
-                    lambda kb: kb_view(db, kb, include_cover))
+    statement = select(KB).where(KB.name.contains(q, autoescape=True)).order_by(KB.id)
+    if include_cover:
+        statement = statement.options(selectinload(KB.cover_record))
+    return paginate(db, statement, paging, lambda kb: kb_view(db, kb, include_cover))
 
 
 def document_category(db):
@@ -134,11 +139,15 @@ class CreateBase(EditBase):
         if value.startswith(prefix):
             try:
                 image = b64decode(value[len(prefix):], validate=True)
-            except (Base64Error, ValueError):
-                pass
-            else:
                 if image.startswith(b"\xff\xd8\xff") and image.endswith(b"\xff\xd9"):
-                    return value
+                    # 先读取尺寸，避免小体积 JPEG 解码时分配过大的位图。
+                    with pymupdf.open(stream=image, filetype="jpeg") as document:
+                        images = document[0].get_image_info()
+                    if images and max(images[0]["width"], images[0]["height"]) <= MAX_COVER_SIDE:
+                        pymupdf.Pixmap(image)
+                        return value
+            except (Base64Error, ValueError, RuntimeError, pymupdf.mupdf.FzErrorBase):
+                pass
         raise ValueError("封面必须是预设样式或有效的 JPEG 图片")
 
 

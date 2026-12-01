@@ -403,6 +403,10 @@ export function KnowledgeDetailPage() {
         <div>
           <h2 className="page-head__title">{knowledgeBase.name}</h2>
           <p className="page-head__desc">{knowledgeBase.description ?? "该知识库暂无描述。"}</p>
+          <p className="page-head__desc">
+            更新时间：
+            <time dateTime={knowledgeBase.updated_at}>{formatDate(knowledgeBase.updated_at)}</time>
+          </p>
         </div>
 
         <div className="page-head__actions">
