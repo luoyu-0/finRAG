@@ -151,6 +151,7 @@ export interface IngestionTaskError {
 export interface IngestionTask {
   id: string;
   document_id: string;
+  file_name?: string | null;
   version_id: string | null;
   state: IngestionState;
   stage: IngestionStage;

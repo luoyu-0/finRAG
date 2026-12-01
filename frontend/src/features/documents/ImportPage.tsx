@@ -94,6 +94,12 @@ export function ImportPage() {
       )
     : loadedTasks;
   const hasActiveTask = tasks.some(isActiveTask);
+  const succeeded = tasks.filter((task) => task.state === "succeeded").length;
+  const failed = tasks.filter((task) => task.state === "failed").length;
+  const cancelled = tasks.filter((task) => task.state === "cancelled").length;
+  const processed = succeeded + failed + cancelled;
+  const progress = tasks.length === 0 ? 0 : Math.round((processed / tasks.length) * 100);
+  const progressLabel = batchItems.length ? "本批导入进度" : "当前列表导入进度";
 
   useEffect(() => {
     if (!hasActiveTask || taskLoader.loading) {
@@ -307,27 +313,46 @@ export function ImportPage() {
               }
             />
           ) : tasks.length > 0 ? (
-            <div>
-              {tasks.map((task) => (
-                <div key={task.id}>
-                  {batchFiles.has(task.id) ? (
-                    <h4 className="upload__task-name">{batchFiles.get(task.id)}</h4>
-                  ) : null}
-                  <TaskProgress task={task} />
-                  {task.state === "failed" ? (
-                    <div className="row mt-2">
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm"
-                        disabled={retrying || taskLoader.loading}
-                        onClick={() => void handleRetry(task.id)}
-                      >
-                        重试任务
-                      </button>
-                    </div>
-                  ) : null}
+            <div className="stack">
+              <div className="import-progress">
+                <div className="import-progress__heading">
+                  <h4>{progressLabel}</h4>
+                  <strong>{progress}%</strong>
                 </div>
-              ))}
+                <progress
+                  className="import-progress__bar"
+                  max={100}
+                  value={progress}
+                  aria-label={progressLabel}
+                  aria-valuetext={`已处理 ${processed}/${tasks.length} 个文件`}
+                />
+                <p className="faint">
+                  已处理 {processed}/{tasks.length} 个文件 · 成功 {succeeded}
+                  {failed > 0 ? ` · 失败 ${failed}` : ""}
+                  {cancelled > 0 ? ` · 已取消 ${cancelled}` : ""}
+                </p>
+              </div>
+              {tasks.map((task) => {
+                const fileName = batchFiles.get(task.id) ?? task.file_name;
+                return (
+                  <div key={task.id}>
+                    {fileName ? <h4 className="upload__task-name">{fileName}</h4> : null}
+                    <TaskProgress task={task} />
+                    {task.state === "failed" ? (
+                      <div className="row mt-2">
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          disabled={retrying || taskLoader.loading}
+                          onClick={() => void handleRetry(task.id)}
+                        >
+                          重试任务
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <PageState

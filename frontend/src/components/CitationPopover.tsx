@@ -4,10 +4,14 @@
  * 由 AnswerText 在角标旁渲染。只展示契约 §6 中 citations 提供的字段，
  * 不臆造后端没有返回的信息。
  */
+import { useLayoutEffect, useRef } from "react";
 import type { Citation } from "../types/qa";
 
 /** 分块 ID 在真实索引里是 32 位摘要，卡片里只显示前 8 位，完整值放在 title。 */
 const CHUNK_ID_VISIBLE_LENGTH = 16;
+const VIEWPORT_INSET = 12;
+const ANCHOR_GAP = 6;
+const MAX_WIDTH = 320;
 
 function MetaItem({ children, title }: { children: string; title?: string }) {
   return (
@@ -22,29 +26,91 @@ function formatChunkId(chunkId: string): string {
 }
 
 interface CitationPopoverProps {
-  citation: Citation | undefined;
+  citation: Citation;
+  anchor: HTMLButtonElement;
   onClose: () => void;
+  onMouseEnter: () => void;
+  onFocus: () => void;
+  onBlur: () => void;
   /**
    * 触屏下的跳转入口。桌面端点击角标即可跳转，不需要这个按钮，
    * 因此由调用方决定是否传入。
    */
   onOpenDocument?: (() => void) | undefined;
-  /** 角标靠近视口右侧时改为左对齐，避免卡片被视口裁掉。 */
-  alignRight?: boolean;
 }
 
 export function CitationPopover({
   citation,
+  anchor,
   onClose,
+  onMouseEnter,
+  onFocus,
+  onBlur,
   onOpenDocument,
-  alignRight = false,
 }: CitationPopoverProps) {
-  if (citation === undefined) {
-    return null;
-  }
+  const panelRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const wrapper = panel?.parentElement;
+    if (panel == null || wrapper == null) {
+      return;
+    }
+
+    const positionPanel = (): void => {
+      const anchorBox = anchor.getBoundingClientRect();
+      const parentBox = wrapper.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const leftEdge = viewport?.offsetLeft ?? 0;
+      const topEdge = viewport?.offsetTop ?? 0;
+      const width = viewport?.width ?? (document.documentElement.clientWidth || window.innerWidth);
+      const height = viewport?.height ?? window.innerHeight;
+      const rightEdge = leftEdge + width;
+      const bottomEdge = topEdge + height;
+      panel.style.maxWidth = `${Math.max(0, Math.min(MAX_WIDTH, width - 2 * VIEWPORT_INSET))}px`;
+
+      const below = bottomEdge - VIEWPORT_INSET - anchorBox.bottom - ANCHOR_GAP;
+      const above = anchorBox.top - ANCHOR_GAP - topEdge - VIEWPORT_INSET;
+      const naturalHeight = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
+      const openAbove = naturalHeight > below && above > below;
+      panel.style.maxHeight = `${Math.max(0, openAbove ? above : below)}px`;
+
+      const panelWidth = panel.offsetWidth;
+      const left = Math.max(
+        leftEdge + VIEWPORT_INSET,
+        Math.min(anchorBox.left, rightEdge - VIEWPORT_INSET - panelWidth),
+      );
+      const top = openAbove
+        ? anchorBox.top - ANCHOR_GAP - panel.offsetHeight
+        : anchorBox.bottom + ANCHOR_GAP;
+      panel.style.left = `${left - parentBox.left}px`;
+      panel.style.top = `${top - parentBox.top}px`;
+      panel.style.visibility =
+        anchorBox.bottom < topEdge || anchorBox.top > bottomEdge ? "hidden" : "visible";
+    };
+
+    positionPanel();
+    window.addEventListener("resize", positionPanel);
+    window.addEventListener("scroll", positionPanel, true);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", positionPanel);
+    viewport?.addEventListener("scroll", positionPanel);
+    return () => {
+      window.removeEventListener("resize", positionPanel);
+      window.removeEventListener("scroll", positionPanel, true);
+      viewport?.removeEventListener("resize", positionPanel);
+      viewport?.removeEventListener("scroll", positionPanel);
+    };
+  }, [anchor]);
 
   return (
-    <span className={alignRight ? "cite-pop cite-pop--right" : "cite-pop"}>
+    <span
+      className="cite-pop"
+      ref={panelRef}
+      onMouseEnter={onMouseEnter}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
       <span className="cite-pop__head">
         <span className="cite-pop__label">[{citation.label}]</span>
         <span className="cite-pop__title">{citation.title}</span>

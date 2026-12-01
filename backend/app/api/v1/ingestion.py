@@ -39,7 +39,7 @@ def repository(embedding=None):
 
 def task_view(db, task):
     doc = db.get(DocumentRecord, task.document_id) if task.state == "succeeded" else None
-    return dict(id=task.id, document_id=task.document_id, version_id=doc.version_id if doc else None,
+    return dict(id=task.id, document_id=task.document_id, file_name=task.file_name, version_id=doc.version_id if doc else None,
                 state=task.state, stage={"processing": "extracting", "succeeded": "completed"}.get(task.state, "received"),
                 progress=1 if task.state == "succeeded" else 0, page_total=doc.page_count if doc else 0,
                 page_processed=doc.page_count if doc else 0, attempt=task.attempt, queued_at=utc(task.queued_at),

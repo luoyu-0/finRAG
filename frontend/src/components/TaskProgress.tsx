@@ -42,16 +42,14 @@ function label(map: Record<string, string>, key: string, fallback: string): stri
 export function TaskProgress({ task }: { task: IngestionTask }) {
   const clamped = Math.min(1, Math.max(0, task.progress));
   const percent = Math.round(clamped * 100);
+  const stateText = label(STATE_LABEL, task.state, "未知状态");
   const stageText = label(STAGE_LABEL, task.stage, "处理中");
 
   return (
     <div className="task">
       <div className="task__head">
-        <span className="task__id">{task.id}</span>
-        <Badge variant={STATE_VARIANT[task.state] ?? "neutral"}>
-          {label(STATE_LABEL, task.state, "未知状态")}
-        </Badge>
-        <span className="task__stage">{stageText}</span>
+        <Badge variant={STATE_VARIANT[task.state] ?? "neutral"}>{stateText}</Badge>
+        {stageText !== stateText ? <span className="task__stage">{stageText}</span> : null}
       </div>
 
       <div className="evidence__track" aria-hidden="true">
@@ -62,7 +60,6 @@ export function TaskProgress({ task }: { task: IngestionTask }) {
         <span>
           {percent}% · 第 {task.page_processed}/{task.page_total} 页 · 第 {task.attempt} 次尝试
         </span>
-        <span className="faint">{task.document_id}</span>
       </div>
 
       {task.warnings.length > 0 ? (

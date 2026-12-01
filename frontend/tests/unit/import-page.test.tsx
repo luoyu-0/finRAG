@@ -26,6 +26,10 @@ describe("文档导入页", () => {
     expect((await screen.findAllByText("已完成")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("处理中").length).toBeGreaterThan(0);
     expect(screen.getByText("失败")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "当前列表导入进度" })).toHaveAttribute(
+      "value",
+      "67",
+    );
   });
 
   it("未选择文件时提交按钮不可用", async () => {
@@ -65,6 +69,10 @@ describe("文档导入页", () => {
     expect(await screen.findByText(/已提交 2 个文件/)).toBeVisible();
     expect(await screen.findByRole("heading", { name: "批量样例甲.txt" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "批量样例乙.md" })).toBeVisible();
+    expect(screen.getByRole("progressbar", { name: "本批导入进度" })).toHaveAttribute(
+      "aria-valuetext",
+      "已处理 0/2 个文件",
+    );
   });
 
   it("批量超出数量或总大小上限时阻止提交", async () => {
