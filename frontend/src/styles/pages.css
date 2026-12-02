@@ -373,10 +373,55 @@
   flex-wrap: wrap;
 }
 
-.task__id {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+.import-progress {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.import-progress__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.import-progress__heading strong {
+  color: var(--color-accent);
+}
+
+.import-progress__bar {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.import-progress__bar::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.import-progress__bar::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.import-progress__bar::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.task .evidence__track {
+  flex: none;
+}
+
+.task .evidence__fill {
+  background: var(--color-accent);
 }
 
 .task__stage {
@@ -461,10 +506,7 @@
 .upload__task-name {
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
-}
-
-.upload__task-name {
-  margin: var(--space-4) 0 0;
+  margin: 0 0 var(--space-1);
 }
 
 @media (max-width: 520px) {
@@ -577,14 +619,18 @@
 
 .cite-pop {
   position: absolute;
-  top: calc(100% + 6px);
+  top: 0;
   left: 0;
   z-index: 20;
+  visibility: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   width: max-content;
   max-width: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   padding: var(--space-3) var(--space-4);
   background: var(--citation-bg);
   border: 1px solid var(--citation-border);
@@ -594,12 +640,6 @@
   text-align: left;
   vertical-align: baseline;
   white-space: normal;
-}
-
-/* 角标靠近视口右侧时改为左对齐，否则卡片会被视口裁掉。 */
-.cite-pop--right {
-  left: auto;
-  right: 0;
 }
 
 .cite-pop__head {
@@ -668,16 +708,12 @@
   font-size: var(--font-size-xs);
   line-height: var(--line-height-loose);
   color: var(--citation-quote);
-  /* 真实分块摘录较长，最多显示 8 行，避免卡片撑满视口。 */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 8;
-  overflow: hidden;
 }
 
 .cite-pop__foot {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-3);
   font-size: var(--font-size-xs);
 }
@@ -690,16 +726,6 @@
   color: var(--color-accent);
   font-size: var(--font-size-xs);
   text-decoration: underline;
-}
-
-/* 悬停时指针从角标移入卡片要经过 6px 间隙，用伪元素桥接，避免卡片提前收起。 */
-.cite-pop::before {
-  content: "";
-  position: absolute;
-  top: -8px;
-  left: 0;
-  right: 0;
-  height: 8px;
 }
 
 /* 从引用角标跳转到知识库后，高亮被定位的文档行。 */

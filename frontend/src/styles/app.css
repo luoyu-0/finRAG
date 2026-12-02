@@ -175,8 +175,8 @@
 .app-content.qa-workspace {
   max-width: none;
   background:
-    radial-gradient(ellipse at 95% 0%, #a9c8ff 0%, transparent 55%) top / 100% 900px no-repeat,
-    radial-gradient(ellipse at 12% 78%, #b0e8e8 0%, transparent 63%) top / 100% 980px no-repeat,
+    radial-gradient(ellipse at 95% 0%, #a9c8ff 0%, transparent 55%),
+    radial-gradient(ellipse at 12% 84%, #b0e8e8 0%, transparent 63%),
     linear-gradient(145deg, #e9efff, #eef6fb 60%, #dcecfb);
 }
 

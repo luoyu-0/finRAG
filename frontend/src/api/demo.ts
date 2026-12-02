@@ -191,6 +191,7 @@ let tasks: IngestionTask[] = [
   {
     id: "task_001",
     document_id: "doc_001",
+    file_name: "流动性风险管理办法.pdf",
     version_id: "ver_001b",
     state: "succeeded",
     stage: "completed",
@@ -208,6 +209,7 @@ let tasks: IngestionTask[] = [
   {
     id: "task_002",
     document_id: "doc_006",
+    file_name: "非银行支付机构条例.pdf",
     version_id: null,
     state: "processing",
     stage: "ocr",
@@ -225,6 +227,7 @@ let tasks: IngestionTask[] = [
   {
     id: "task_003",
     document_id: "doc_003",
+    file_name: "兑换办法扫描件.pdf",
     version_id: null,
     state: "failed",
     stage: "extracting",
@@ -641,6 +644,7 @@ export function demoUploadDocument(payload: {
   const task: IngestionTask = {
     id: `task_${String(tasks.length + 1).padStart(3, "0")}`,
     document_id: document.id,
+    file_name: document.file_name,
     version_id: null,
     state: "processing",
     stage: "extracting",

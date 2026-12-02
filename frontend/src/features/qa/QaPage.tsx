@@ -2,10 +2,10 @@
  * 制度问答页。
  *
  * 对应 docs/api/系统接口.md §6。页面覆盖三种状态：空闲、检索中、失败（可重试），
- * 结果区域展示回答正文、证据支持度、条文来源与追踪标识。
+ * 结果区域展示回答正文、证据支持度与条文来源。
  */
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 
 import { ApiError } from "../../api/errors";
 import { MOCK_ENABLED } from "../../api/mode";
@@ -73,8 +73,6 @@ function AnswerPanel({ result }: { result: QuestionResponse }) {
           <CitationList citations={result.citations} />
         </section>
       )}
-
-      <p className="qa__trace">trace_id: {result.trace_id}</p>
     </div>
   );
 }
@@ -90,6 +88,7 @@ export function QaPage() {
 
   const overLimit = question.length > MAX_LENGTH;
   const busy = phase === "loading";
+  const canSubmit = !busy && question.trim() !== "" && !overLimit;
 
   async function submit(text: string): Promise<void> {
     const trimmed = text.trim();
@@ -130,7 +129,27 @@ export function QaPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    void submit(question);
+    if (canSubmit) {
+      void submit(question);
+    }
+  }
+
+  function handleQuestionKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat && canSubmit) {
+      event.currentTarget.form?.requestSubmit();
+    }
   }
 
   function applyExample(example: string): void {
@@ -178,17 +197,14 @@ export function QaPage() {
                   maxLength={MAX_LENGTH + 200}
                   placeholder="例如：反洗钱措施应当如何兼顾风险与正常金融服务？"
                   onChange={(event) => setQuestion(event.target.value)}
+                  onKeyDown={handleQuestionKeyDown}
                 />
 
                 <div className="qa__meta">
                   <span className={overLimit ? "qa__counter qa__counter--over" : "qa__counter"}>
                     {question.length} / {MAX_LENGTH}
                   </span>
-                  <button
-                    type="submit"
-                    className="btn"
-                    disabled={busy || !question.trim() || overLimit}
-                  >
+                  <button type="submit" className="btn" disabled={!canSubmit}>
                     {busy ? (partialAnswer ? "生成中…" : "检索中…") : "提问"}
                   </button>
                 </div>

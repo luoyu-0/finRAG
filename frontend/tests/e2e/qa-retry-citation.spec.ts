@@ -95,7 +95,9 @@ test("流式回答失败后可重试并定位引用原文", async ({ page }) => 
   await expect(page.getByText("未校验的临时正文")).toHaveCount(0);
 
   await page.getByRole("button", { name: "重试" }).click();
-  await expect(page.getByText("fixture-trace", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "结论", exact: true })).toBeVisible();
+  await expect(page.getByText(excerpt)).toBeVisible();
+  await expect(page.getByText(answer.trace_id, { exact: false })).toHaveCount(0);
   await expect(page.getByText("RAG_GENERATION_FAILED")).toHaveCount(0);
   await expect(page.getByText("未校验的临时正文")).toHaveCount(0);
   expect(attempts).toBe(2);

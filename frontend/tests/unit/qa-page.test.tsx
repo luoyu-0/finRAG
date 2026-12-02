@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -40,7 +40,7 @@ describe("制度问答页", () => {
     expect(await screen.findByText(/根据检索到的示例条文/)).toBeInTheDocument();
     expect(screen.getByText(/证据支持度：较强/)).toBeInTheDocument();
     expect(screen.getByText(/可查看条文来源/)).toBeInTheDocument();
-    expect(screen.getByText(/trace_demo_strong/)).toBeInTheDocument();
+    expect(screen.queryByText(/trace_id:/)).not.toBeInTheDocument();
 
     // 正文内嵌 [S1]/[S2]/[S3] → 渲染为角标，底部不再堆来源列表
     expect(screen.getAllByRole("button", { name: /第 \d 条条文来源/ }).length).toBeGreaterThan(0);
@@ -96,5 +96,19 @@ describe("制度问答页", () => {
     await loginAndOpenQa();
 
     expect(screen.getByRole("button", { name: "提问" })).toBeDisabled();
+  });
+
+  it("Enter 提问，Shift + Enter 换行，输入法确认键不提交", async () => {
+    const user = await loginAndOpenQa();
+    const question = screen.getByLabelText("问题");
+
+    await user.type(question, "商业银行应如何管理流动性风险？");
+    expect(fireEvent.keyDown(question, { key: "Enter", isComposing: true })).toBe(true);
+    await user.keyboard("{Shift>}{Enter}{/Shift}");
+    expect(question).toHaveValue("商业银行应如何管理流动性风险？\n");
+    expect(screen.getByText("还没有提问")).toBeInTheDocument();
+
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText(/根据检索到的示例条文/)).toBeInTheDocument();
   });
 });

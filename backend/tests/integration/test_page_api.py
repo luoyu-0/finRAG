@@ -120,7 +120,9 @@ class PageApiTests(unittest.TestCase):
                 self.assertEqual(len(set(keys)), 2)
                 self.assertEqual([call.args[1] for call in submit.call_args_list], keys)
                 for key, (_, (filename, content)) in zip(keys, files, strict=True):
-                    self.assertEqual(client.get(root+"/ingestion-tasks/"+key, headers=auth).json()["state"], "queued")
+                    task = client.get(root+"/ingestion-tasks/"+key, headers=auth).json()
+                    self.assertEqual(task["state"], "queued")
+                    self.assertEqual(task["file_name"], filename)
                     self.assertEqual((Path(tmp) / "uploads" / key / filename).read_bytes(), content)
 
     def test_document_content_locates_citation(self):

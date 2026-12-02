@@ -128,6 +128,7 @@ class TaskError(BaseModel):
 class Task(BaseModel):
     id: str
     document_id: str
+    file_name: str | None = None
     version_id: str | None
     state: str
     stage: str

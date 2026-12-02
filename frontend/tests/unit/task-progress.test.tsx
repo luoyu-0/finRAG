@@ -41,8 +41,9 @@ describe("TaskProgress", () => {
       />,
     );
 
-    // 状态徽标与阶段名都会显示「已完成」
-    expect(screen.getAllByText("已完成").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("已完成")).toHaveLength(1);
+    expect(screen.queryByText("task_001")).not.toBeInTheDocument();
+    expect(screen.queryByText("doc_001")).not.toBeInTheDocument();
     expect(screen.getByText(/100%/)).toBeInTheDocument();
   });
 

@@ -97,8 +97,8 @@ interface AnswerTextProps {
 }
 
 export function AnswerText({ text, citations, className = "qa__answer-body" }: AnswerTextProps) {
-  // order 用来区分同一标签的多个角标；alignRight 决定来源卡片朝哪一侧展开。
-  const [active, setActive] = useState<{ order: number; alignRight: boolean } | null>(null);
+  // order 用来区分同一标签的多个角标。
+  const [active, setActive] = useState<{ order: number; anchor: HTMLButtonElement } | null>(null);
   const [canHover] = useState(supportsHover);
   const closeTimerRef = useRef<number | null>(null);
   const navigate = useNavigate();
@@ -146,10 +146,9 @@ export function AnswerText({ text, citations, className = "qa__answer-body" }: A
     numberByLabel.set(citation.label, index + 1);
   });
 
-  const openCard = (order: number, element: HTMLElement): void => {
+  const openCard = (order: number, anchor: HTMLButtonElement): void => {
     cancelScheduledClose();
-    const rect = element.getBoundingClientRect();
-    setActive({ order, alignRight: rect.left + rect.width / 2 > window.innerWidth / 2 });
+    setActive({ order, anchor });
   };
 
   const closeCard = (): void => {
@@ -173,17 +172,13 @@ export function AnswerText({ text, citations, className = "qa__answer-body" }: A
     const number = numberByLabel.get(label) ?? order;
 
     return (
-      <span
-        className="cite-wrap"
-        key={key}
-        onMouseEnter={canHover ? (event) => openCard(order, event.currentTarget) : undefined}
-        onMouseLeave={canHover ? scheduleClose : undefined}
-      >
+      <span className="cite-wrap" key={key} onMouseLeave={canHover ? scheduleClose : undefined}>
         <button
           type="button"
           className="cite"
           aria-expanded={expanded}
           aria-label={`第 ${String(number)} 条条文来源：${hint}`}
+          onMouseEnter={canHover ? (event) => openCard(order, event.currentTarget) : undefined}
           onFocus={canHover ? (event) => openCard(order, event.currentTarget) : undefined}
           onBlur={canHover ? scheduleClose : undefined}
           onClick={(event) => {
@@ -207,10 +202,13 @@ export function AnswerText({ text, citations, className = "qa__answer-body" }: A
         >
           {number}
         </button>
-        {expanded ? (
+        {active?.order === order && citation ? (
           <CitationPopover
             citation={citation}
-            alignRight={active?.alignRight ?? false}
+            anchor={active.anchor}
+            onMouseEnter={cancelScheduledClose}
+            onFocus={cancelScheduledClose}
+            onBlur={scheduleClose}
             onClose={closeCard}
             onOpenDocument={
               canHover || !canJump
